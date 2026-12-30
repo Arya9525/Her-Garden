@@ -10,11 +10,11 @@ import { GARDEN_END } from '../story/timeline'
 const GHOSTS = 5                   // trail copies: each firefly leaves a short light streak while it flies (TouchDesigner feedback look)
 const MAX_TEXT = 6500, HEART_PTS = 64
 // small hearts around the words: [right, up, depth (m from the camera), size (m), order]
-const HEARTS = [[-1.25, 2.9, 6.6, 0.3, 0], [0.55, 3.55, 7.4, 0.32, 1], [-1.55, 0.55, 6.2, 0.24, 2], [1.5, 0.75, 6.6, 0.26, 3],
-  [0.15, 3.9, 8.2, 0.24, 4], [-0.6, 0.0, 5.6, 0.19, 5], [0.9, 0.1, 5.9, 0.2, 6], [-2.0, 1.9, 7.8, 0.22, 7]]
+const HEARTS = [[-1.55, 3.45, 6.8, 0.28, 0], [1.45, 3.7, 7.6, 0.3, 1], [-1.95, 0.95, 6.4, 0.23, 2], [1.9, 1.0, 6.8, 0.24, 3],
+  [0.0, 4.15, 8.4, 0.22, 4], [-1.1, -0.15, 5.8, 0.18, 5], [1.15, -0.15, 6.0, 0.19, 6], [-2.25, 2.2, 8.0, 0.2, 7]]
 
-/** at night the fireflies gather: small glowing hearts float up, then the words "for you" are written in the air */
-export default function FireflyHearts({ text = 'for you' }) {
+/** at night the fireflies gather: small glowing hearts float up, then the words are written in the air */
+export default function FireflyHearts({ text = 'Happy Birthday\nAnjali' }) {
   const { points, geo } = useMemo(() => {
     const N = (MAX_TEXT + HEARTS.length * HEART_PTS) * GHOSTS
     const g = new THREE.BufferGeometry()
@@ -78,19 +78,29 @@ export default function FireflyHearts({ text = 'for you' }) {
       points.material.uniforms.uR.value.copy(R)
       const C = E.clone().addScaledVector(F, 7).addScaledVector(U, CODE ? 1.5 : 1.75)
       // sample the words from a canvas
-      const cv = document.createElement('canvas'); cv.width = 1400; cv.height = 420
+      const cv = document.createElement('canvas'); cv.width = 1800; cv.height = 760
       const cx = cv.getContext('2d')
-      cx.font = '220px "Great Vibes"'; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; cx.fillStyle = '#fff'
-      cx.fillText(text, 700, 280)
-      const w = cx.measureText(text).width, scale = 2.9 / w
+      const lines = String(text).split('\n')
+      const fonts = lines.map((_, i) => (i === 0 ? '250px "Great Vibes"' : '235px "Great Vibes"'))
+      cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; cx.fillStyle = '#fff'
+      const widths = lines.map((line, i) => { cx.font = fonts[i]; return cx.measureText(line).width })
+      const w = Math.max(...widths, 1)
+      const isMobile = window.innerWidth < 700
+      const scale = (isMobile ? 2.35 : 3.25) / w
+      const lineYs = lines.length > 1 ? [250, 520] : [360]
+      lines.forEach((line, i) => {
+        cx.font = fonts[i]
+        cx.fillText(line, 900, lineYs[i] || lineYs[lineYs.length - 1])
+      })
       const img = cx.getImageData(0, 0, cv.width, cv.height).data
       const Rn = rng(2024), pts = []
       for (let y = 0; y < cv.height; y += 3) for (let x = 0; x < cv.width; x += 3) if (img[(y * cv.width + x) * 4 + 3] > 140) pts.push([x + (Rn() - 0.5) * 1.8, y + (Rn() - 0.5) * 1.8])
       while (pts.length > MAX_TEXT) pts.splice(Math.floor(Rn() * pts.length), 1)
+      const centerY = lineYs.length > 1 ? (lineYs[0] + lineYs[1]) * 0.5 - 10 : 300
       const items = []     // [center, offset, kind, gatherStart, riseStart]
       for (const [x, y] of pts) {
-        const off = new THREE.Vector3().addScaledVector(R, (x - 700) * scale).addScaledVector(U, -(y - 215) * scale)
-        items.push([C, off, 0, 15.2 + ((x - 700 + w / 2) / w) * 1.9 + Rn() * 0.35, 99])     // written left to right
+        const off = new THREE.Vector3().addScaledVector(R, (x - 900) * scale).addScaledVector(U, -(y - centerY) * scale)
+        items.push([C, off, 0, 15.2 + ((x - 900 + w / 2) / w) * 1.9 + Rn() * 0.35, 99])     // written left to right
       }
       for (const [r, u, d, sz, ord] of HEARTS) {
         const hc = E.clone().addScaledVector(F, d).addScaledVector(R, r).addScaledVector(U, CODE ? u * 0.78 : u)

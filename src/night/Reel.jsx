@@ -131,15 +131,41 @@ export function ReelCamera() {
 
 /** titles for the reel (DOM, over the canvas) */
 export function ReelOverlay() {
-  const sh = '0 2px 22px rgba(60,20,0,.45), 0 1px 3px rgba(0,0,0,.25)'
+  const sh = '0 2px 24px rgba(48,24,8,.28), 0 1px 3px rgba(0,0,0,.18)'
+  const dust = [
+    { left: '18%', top: '8%', size: 3, dur: 6.5, delay: 0 },
+    { left: '76%', top: '16%', size: 2.5, dur: 7.2, delay: 1.1 },
+    { left: '28%', top: '72%', size: 2, dur: 5.8, delay: 0.6 },
+    { left: '68%', top: '78%', size: 3.5, dur: 7.8, delay: 1.8 },
+    { left: '10%', top: '48%', size: 2, dur: 6.8, delay: 2.2 },
+    { left: '86%', top: '52%', size: 2.5, dur: 6.2, delay: 0.3 },
+  ]
   return (
-    <div id="reel-ov" style={{ position: 'fixed', left: 0, right: 0, top: 0, height: CODE ? SCENE_H : '100%', overflow: 'hidden', pointerEvents: 'none', color: '#fff', textAlign: 'center' }}>
+    <div id="reel-ov" style={{ position: 'fixed', left: 0, right: 0, top: 0, height: CODE ? SCENE_H : '100%', overflow: 'hidden', pointerEvents: 'none', color: '#f7ecd8', textAlign: 'center' }}>
+      <style>{`
+        @keyframes rDust { 0%,100% { transform: translate3d(0,0,0) scale(1); opacity: .18; } 50% { transform: translate3d(0,-10px,0) scale(1.25); opacity: .42; } }
+        #r-title .r-dust { position:absolute; border-radius:50%; background: radial-gradient(circle, rgba(255,236,190,.95) 0%, rgba(232,194,120,.35) 45%, rgba(232,194,120,0) 72%); box-shadow: 0 0 10px rgba(255,225,160,.28); animation: rDust var(--dur) ease-in-out infinite; animation-delay: var(--delay); }
+        @media (max-width: 700px) { #r-title { top: 118px !important; } #r-title-3 { margin-top: 16px !important; } }
+      `}</style>
       <div id="r-clock" style={{ position: 'absolute', top: 60, left: 0, right: 0, font: '600 15px Manrope', letterSpacing: 5, opacity: 0, textShadow: '0 1px 8px rgba(0,0,0,.4)' }} />
       <div id="r-shade" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 520, background: 'linear-gradient(rgba(45,18,4,.42), rgba(45,18,4,.18) 55%, transparent)', opacity: 0 }} />
-      <div id="r-title" style={{ position: 'absolute', top: 150, left: 40, right: 40, textShadow: sh, opacity: 0 }}>
-        <div style={{ font: '600 15px Manrope', letterSpacing: 6, opacity: 0.9, marginBottom: 14 }}>POV</div>
-        <div style={{ font: '600 50px/1.02 "Cormorant Garamond"' }}>she loves flowers…</div>
-        <div style={{ font: 'italic 500 31px/1.15 "Cormorant Garamond"', marginTop: 12 }}>so I coded her a garden<br />that never wilts</div>
+      <div id="r-title" style={{ position: 'absolute', top: 142, left: 'max(18px, 5vw)', right: 'max(18px, 5vw)', textShadow: sh, opacity: 0 }}>
+        {dust.map((d, i) => <span key={i} className="r-dust" style={{ left: d.left, top: d.top, width: d.size, height: d.size, ['--dur']: `${d.dur}s`, ['--delay']: `${d.delay}s` }} />)}
+        <div id="r-title-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, opacity: 0, transform: 'translateY(10px)', transition: 'opacity 1000ms cubic-bezier(.22,.8,.2,1), transform 1000ms cubic-bezier(.22,.8,.2,1)', marginBottom: 22 }}>
+          <span style={{ width: 'clamp(28px,5vw,72px)', height: 1, background: 'linear-gradient(90deg, transparent, rgba(232,200,132,.85))', boxShadow: '0 0 10px rgba(232,200,132,.18)' }} />
+          <span style={{ font: '600 clamp(10px,1.2vw,13px) Manrope', letterSpacing: '0.52em', textIndent: '0.52em', color: '#e7c989', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>A WORLD FOR YOU</span>
+          <span style={{ width: 'clamp(28px,5vw,72px)', height: 1, background: 'linear-gradient(90deg, rgba(232,200,132,.85), transparent)', boxShadow: '0 0 10px rgba(232,200,132,.18)' }} />
+        </div>
+        <div id="r-title-2" style={{ opacity: 0, transform: 'translateY(14px)', transition: 'opacity 1200ms cubic-bezier(.22,.8,.2,1), transform 1200ms cubic-bezier(.22,.8,.2,1)', margin: '0 auto', maxWidth: 980 }}>
+          <div style={{ font: 'italic 500 clamp(42px,6.2vw,84px)/0.98 "Cormorant Garamond"', letterSpacing: '-0.01em', background: 'linear-gradient(180deg, #fffaf1 0%, #f6e7c8 42%, #e7c989 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', filter: 'drop-shadow(0 2px 14px rgba(70,35,10,.22)) drop-shadow(0 0 22px rgba(255,232,186,.10))', padding: '0 0.06em 0.08em' }}>some flowers fade...</div>
+        </div>
+        <div id="r-title-rule" style={{ width: 'min(180px, 34vw)', height: 1, margin: '10px auto 0', background: 'linear-gradient(90deg, transparent, rgba(240,214,156,.72) 20%, rgba(240,214,156,.72) 80%, transparent)', position: 'relative', opacity: 0, transform: 'translateY(10px)', transition: 'opacity 1000ms ease, transform 1000ms ease' }}>
+          <span style={{ position: 'absolute', left: '50%', top: '50%', width: 5, height: 5, transform: 'translate(-50%,-50%) rotate(45deg)', background: '#ecd69a', boxShadow: '0 0 10px rgba(255,228,170,.35)' }} />
+        </div>
+        <div id="r-title-3" style={{ marginTop: 22, font: 'italic 500 clamp(20px,2.45vw,36px)/1.6 "Cormorant Garamond"', color: '#f3e6cd', opacity: 0, transform: 'translateY(10px)', transition: 'opacity 1100ms cubic-bezier(.22,.8,.2,1), transform 1100ms cubic-bezier(.22,.8,.2,1)', letterSpacing: '0.01em' }}>
+          <div style={{ textShadow: '0 1px 14px rgba(40,18,6,.18)' }}>but the ones I <span style={{ color: '#ebcc8a', textShadow: '0 0 18px rgba(236,200,126,.16), 0 1px 10px rgba(40,18,6,.18)' }}>planted for you</span></div>
+          <div style={{ marginTop: 8, color: '#efe0c4' }}>will bloom through every season.</div>
+        </div>
       </div>
     </div>
   )
@@ -151,5 +177,18 @@ export function updateOverlay(t) {
   const mins = 17 * 60 + 40 + Math.round(sm(0, DUR, t) * 230)          // 17:40 -> 21:30
   $('r-clock').textContent = `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}  ${t < 10 ? '☀' : '☾'}`
   $('r-clock').style.opacity = sm(5, 6, t) * 0.85 * (1 - sm(15.5, 16.5, t))
-  $('r-title').style.opacity = $('r-shade').style.opacity = sm(0.05, 0.45, t) * (1 - sm(5.2, 6.0, t))
+  $('r-shade').style.opacity = sm(0.05, 0.45, t) * (1 - sm(5.2, 6.0, t))
+  const show = sm(0.05, 0.45, t) * (1 - sm(5.2, 6.0, t))
+  $('r-title').style.opacity = show
+  const setLine = (id, a, b, y = 12) => {
+    const el = $(id)
+    if (!el) return
+    const p = sm(a, b, t) * (1 - sm(5.1, 6.0, t))
+    el.style.opacity = p
+    el.style.transform = `translateY(${(1 - p) * y}px)`
+  }
+  setLine('r-title-1', 0.1, 0.95, 10)
+  setLine('r-title-2', 0.65, 1.75, 14)
+  setLine('r-title-rule', 1.15, 1.9, 10)
+  setLine('r-title-3', 1.55, 2.7, 12)
 }
