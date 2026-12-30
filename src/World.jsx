@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { EffectComposer, Bloom, Vignette, DepthOfField } from '@react-three/postprocessing'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Terrain, Grass, SpriteFlowers, LeafSprites, SpriteScale, Sky, Clouds, SUN, FOG } from './world/Landscape'
 import { Pollen, DriftingPetals, LightRays } from './world/Atmosphere'
 import Flowers from './flowers/Flowers'
@@ -22,6 +22,7 @@ import CinematicDriver from './story/CinematicDriver'
 import Rose3D from './story/Rose3D'
 import PortraitParticles from './story/PortraitParticles'
 import { CINEMATIC } from './story/modes'
+import { PORTRAIT_START } from './story/timeline'
 import * as THREE from 'three'
 
 const QUALITY = {
@@ -64,6 +65,14 @@ function Sun({ mapSize }) {
 
 const FX = new URLSearchParams(window.location.search).get('fx') !== '0' // ?fx=0 turns off post effects (debugging)
 
+function PortraitGate({ quality }) {
+  const [off, setOff] = useState(false)
+  useFrame(() => {
+    if (!off && reel.t >= PORTRAIT_START) setOff(true)
+  })
+  return off ? null : <PortraitParticles quality={quality} />
+}
+
 export default function World({ quality = 'high' }) {
   const q = QUALITY[quality] || QUALITY.high
   const story = REEL || CINEMATIC
@@ -85,7 +94,7 @@ export default function World({ quality = 'high' }) {
       {!story && <Flowers density={q.flowers * 0.5} />}
       <PhotoFlowers quality={quality} />
       {!story && <Rabbits />}
-      {!location.search.includes('nob') && <Butterflies count={q.butterflies} />}
+      {!location.search.includes('nob') && <Butterflies count={story ? Math.max(q.butterflies, 18) : q.butterflies} />}
       <Pollen />
       <DriftingPetals />
       <LightRays />
@@ -95,7 +104,7 @@ export default function World({ quality = 'high' }) {
       <Fireflies />
       {story && <FireflyHearts />}
       {CINEMATIC && !location.search.includes('norose') && <Rose3D />}
-      {CINEMATIC && !location.search.includes('noportrait') && <PortraitParticles quality={quality} />}
+      {CINEMATIC && !location.search.includes('noportrait') && <PortraitGate quality={quality} />}
       {FX && <EffectComposer multisampling={CINEMATIC && quality === 'low' ? 0 : 4}>
         {q.dof ? <DepthOfField worldFocusDistance={4.5} worldFocusRange={9} bokehScale={2.2} /> : <></>}
         <NightGrade />

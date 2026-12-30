@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { applyTime, applyMoon, updateOverlay } from '../night/Reel'
 import { reel, tod, sm } from '../night/tod'
-import { storyCamera, STORY_DUR, PORTRAIT_START, PORTRAIT_FULL } from './timeline'
+import { storyCamera, STORY_DUR, BLACKOUT_START, BLACKOUT_END, PORTRAIT_REVEAL, PORTRAIT_FULL } from './timeline'
 import { reducedMotion } from './modes'
 
 const damp = THREE.MathUtils.damp
@@ -28,12 +28,16 @@ export default function CinematicDriver({ duration = STORY_DUR }) {
     s.t = Math.min(s.t + dt * (reducedMotion ? 0.45 : 1), duration)
     reel.t = s.t
     applyTime(s.t, scene)
-    tod.uStory.value = sm(PORTRAIT_START, PORTRAIT_START + 2.5, s.t)
+    tod.uStory.value = sm(BLACKOUT_START, BLACKOUT_START + 2.5, s.t)
+    tod.uBlackout.value = sm(BLACKOUT_START, BLACKOUT_END, s.t)
     const heading = document.getElementById('bd-heading')
     if (heading) {
-      const h = sm(PORTRAIT_FULL - 3.2, PORTRAIT_FULL, s.t)
+      const h = sm(PORTRAIT_FULL - 3.6, PORTRAIT_FULL - 0.8, s.t)
+      const y = (1 - h) * 24
+      const sc = 0.985 + h * 0.015
       heading.style.opacity = h
-      heading.style.transform = `translateX(-50%) translateY(${(1 - h) * 22}px)`
+      heading.style.transform = `translateX(-50%) translateY(${y}px) scale(${sc})`
+      heading.style.filter = `blur(${(1 - h) * 4}px)`
     }
     applyMoon(s.t)
     storyCamera(s.t, s.p, s.l)

@@ -7,6 +7,7 @@ export const tod = {
   uNight: { value: 0 },
   uBloomT: { value: 0 },          // seconds since the night flowers started to open
   uStory: { value: 0 },           // 0 = existing night grade, 1 = true colour for the later story scenes
+  uBlackout: { value: 0 },        // fades the whole scene to black for cinematic transitions
 }
 export const MOON = new THREE.Vector3(0.42, 0.3, -0.86).normalize()
 export const REEL = new URLSearchParams(window.location.search).has('reel')

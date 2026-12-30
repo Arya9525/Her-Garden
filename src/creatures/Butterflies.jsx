@@ -84,13 +84,14 @@ function Butterfly({ seed, home }) {
       speed: 0.7 + R() * 0.6, freq: 8 + R() * 5, size: 0.11 + R() * 0.06, home,
     }
   }, [seed, home])
-  const { camera } = useThree()
+  const { camera, size } = useThree()
   const tmp = useMemo(() => new THREE.Vector3(), [])
+  const narrow = size.width / Math.max(1, size.height) < 0.85
 
   const newWander = () => {
     // wander near the viewer's stretch of the valley so they're seen
     const c = camera.position
-    if (st.R() < 0.18) {
+    if (seed === 1 && narrow || st.R() < (narrow ? 0.55 : 0.18)) {
       // a pass close in front of the lens
       const fwd = tmp.set(0, 0, -1).applyQuaternion(camera.quaternion)
       st.target.set(c.x + fwd.x * 1.4 + (st.R() - 0.5) * 0.8, c.y + (st.R() - 0.5) * 0.3, c.z + fwd.z * 1.4 + (st.R() - 0.5) * 0.8)
@@ -171,7 +172,7 @@ function Butterfly({ seed, home }) {
 
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 0.45, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.6 }), [tex])
   return (
-    <group ref={root} scale={st.size * 1.15}>
+    <group ref={root} scale={st.size * 1.15 * (narrow ? 1.35 : 1)}>
       <group ref={lw}><mesh geometry={wingGeo} material={mat} scale={[0.5, 1, 0.5]} castShadow /></group>
       <group ref={rw}><mesh geometry={wingGeo} material={mat} scale={[-0.5, 1, 0.5]} castShadow /></group>
       <mesh ref={body} rotation-x={Math.PI / 2}>
