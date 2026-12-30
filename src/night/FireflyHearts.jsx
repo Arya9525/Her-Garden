@@ -26,7 +26,7 @@ export default function FireflyHearts({ text = 'Happy Birthday\nAnjali' }) {
       vertexShader: /* glsl */ `
         uniform float uT, uNight, uPx, uFade; uniform vec3 uR;
         attribute vec3 aCenter, aOff, aTime; attribute vec4 aS;   // aS: seeds xyz, w = 0 words / 1 heart ;  aTime: gather start, rise start, ghost index
-        varying float vA; varying float vHeart;
+        varying float vA; varying float vHeart; varying float vSeed;
         vec3 at(float t){
           vec3 s = aS.xyz;
           vec3 wander = position + vec3(sin(t * (0.3 + s.x * 0.4) + s.y * 40.0) * 0.6, sin(t * (0.5 + s.z * 0.5) + s.x * 20.0) * 0.25, cos(t * (0.35 + s.y * 0.3) + s.z * 30.0) * 0.6);
@@ -49,16 +49,27 @@ export default function FireflyHearts({ text = 'Happy Birthday\nAnjali' }) {
           float wake = smoothstep(0.3 + aS.y * 0.4, 0.55 + aS.y * 0.4, uNight);
           vA = wake * uFade * (0.12 + 0.88 * blink) * (k < 0.5 ? 1.0 : flying * pow(1.0 - k / ${GHOSTS}.0, 2.0) * 0.7) * smoothstep(0.6, 2.0, -mv.z);
           vHeart = aS.w;
-          gl_PointSize = min((k < 0.5 ? 3.4 + aS.w * 0.8 : 2.4) * uPx * 7.0 / -mv.z * (1.0 + 0.4 * (1.0 - g)), 12.0 * uPx);
+          vSeed = aS.x;
+          float flyScale = 1.0 + 0.4 * (1.0 - g);
+          float wordPt = mix(k < 0.5 ? 3.4 : 2.4, k < 0.5 ? 1.55 : 1.2, g) * flyScale;
+          float heartPt = (k < 0.5 ? 3.4 + aS.w * 0.8 : 2.4) * flyScale;
+          float pt = mix(wordPt, heartPt, aS.w);
+          gl_PointSize = min(max(pt * uPx * 7.0 / -mv.z, (1.0 - aS.w) * 1.25 * uPx), 12.0 * uPx);
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */ `
-        varying float vA, vHeart;
+        varying float vA, vHeart, vSeed;
         void main(){
           float d = length(gl_PointCoord - 0.5);
-          float core = smoothstep(0.5, 0.0, d); core *= core;
-          vec3 col = mix(vec3(1.0, 0.84, 0.48), vec3(1.0, 0.52, 0.66), vHeart);
-          gl_FragColor = vec4(col * core * vA * 9.0, 1.0);
+          if (vHeart > 0.5) {
+            float core = smoothstep(0.5, 0.0, d); core *= core;
+            gl_FragColor = vec4(vec3(1.0, 0.52, 0.66) * core * vA * 9.0, 1.0);
+          } else {
+            // crisp champagne-gold / warm ivory cores pre-compensated for the night grade, below the bloom threshold
+            float core = smoothstep(0.36, 0.10, d); core *= core;
+            vec3 col = mix(vec3(1.8273, 1.3935, 0.8613), vec3(1.9399, 1.4994, 1.0405), vSeed);
+            gl_FragColor = vec4(col * core * vA, 1.0);
+          }
         }`,
     })
     const o = new THREE.Points(g, m)
