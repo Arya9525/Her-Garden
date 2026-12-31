@@ -8,6 +8,7 @@ import { CodeEditor } from './night/CodeEditor'
 import { ReelOverlay } from './night/Reel'
 import { CINEMATIC, QUALITY } from './story/modes'
 import BirthdayPortrait from './components/BirthdayPortrait'
+import CassettePlayer from './components/CassettePlayer'
 import { PORTRAIT_REVEAL } from './story/timeline'
 
 // ?q=low | medium | high (default adapts to device). Lower it on laptops with integrated graphics.
@@ -64,6 +65,7 @@ export default function App() {
       {REEL || CINEMATIC ? <ReelOverlay /> : <Overlay />}
       {CINEMATIC && !showBirthday && <div id="bd-heading"><div className="bd-main">HAPPY BIRTHDAY</div><div className="bd-rule" /></div>}
       {CINEMATIC && showBirthday && <BirthdayPortrait imageUrl="/assets/portrait.jpeg" />}
+      <CassettePlayer />
     </>
   )
 }
