@@ -6,6 +6,17 @@
   pointer-events: none;
   font-family: 'Manrope', system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.9s ease, visibility 0.9s ease;
+}
+
+.cassette-player.is-concealed {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.cassette-player.is-concealed .cassette-player__button {
+  pointer-events: none;
 }
 
 .cassette-player__button {

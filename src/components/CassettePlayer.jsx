@@ -1,25 +1,74 @@
-import { useEffect, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import './CassettePlayer.css'
 
 const MUSIC_SRC = '/assets/arz-kiya-hai-anuv-jain-pagalallcom_SWB19Djr.mp3'
 const DEFAULT_VOLUME = 0.65
 const UNLOCK_EVENTS = [
   ['pointerdown', true],
-  ['pointerup', true],
-  ['mousedown', true],
   ['touchstart', true],
-  ['touchend', true],
-  ['click', false],
-  ['wheel', true],
   ['keydown', false],
 ]
 const IGNORED_KEYS = new Set(['Escape', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'])
 
-export default function CassettePlayer() {
+const CassettePlayer = forwardRef(function CassettePlayer({ autoStart = false, uiVisible = true }, ref) {
   const audioRef = useRef(null)
   const rootRef = useRef(null)
   const pausedByUserRef = useRef(false)
+  const unlockAttachedRef = useRef(false)
   const [playing, setPlaying] = useState(false)
+
+  const removeUnlockListeners = () => {
+    if (!unlockAttachedRef.current) return
+    for (const [type] of UNLOCK_EVENTS) {
+      window.removeEventListener(type, onFirstInteraction, true)
+    }
+    unlockAttachedRef.current = false
+  }
+
+  const attachUnlockListeners = () => {
+    if (unlockAttachedRef.current) return
+    for (const [type, passive] of UNLOCK_EVENTS) {
+      window.addEventListener(type, onFirstInteraction, { capture: true, passive })
+    }
+    unlockAttachedRef.current = true
+  }
+
+  const startMusic = () => {
+    const audio = audioRef.current
+    if (!audio) return
+    pausedByUserRef.current = false
+    audio.muted = false
+    audio.volume = DEFAULT_VOLUME
+
+    if (!audio.paused) {
+      setPlaying(true)
+      removeUnlockListeners()
+      return
+    }
+
+    const p = audio.play()
+    setPlaying(!audio.paused)
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        setPlaying(!audio.paused)
+        if (!pausedByUserRef.current && !audio.paused && !audio.muted) removeUnlockListeners()
+      }).catch(() => {
+        if (pausedByUserRef.current) return
+        setPlaying(!audio.paused)
+        attachUnlockListeners()
+      })
+    }
+  }
+
+  function onFirstInteraction(e) {
+    if (e.type === 'keydown' && IGNORED_KEYS.has(e.key)) return
+    if (pausedByUserRef.current) {
+      removeUnlockListeners()
+      return
+    }
+    if (e.target instanceof Element && rootRef.current?.contains(e.target)) return
+    startMusic()
+  }
 
   useEffect(() => {
     const audio = audioRef.current
@@ -29,114 +78,21 @@ export default function CassettePlayer() {
     audio.volume = DEFAULT_VOLUME
     audio.muted = false
 
-    let disposed = false
-    let unlocking = false
-
-    const syncState = () => {
-      if (!disposed) setPlaying(!audio.paused)
-    }
-
-    function removeUnlockListeners() {
-      for (const [type] of UNLOCK_EVENTS) {
-        window.removeEventListener(type, onFirstInteraction, true)
-      }
-    }
-
-    const startMutedPlayback = () => {
-      if (disposed || pausedByUserRef.current || !audio.paused) return
-      audio.muted = true
-      const p = audio.play()
-      if (p && typeof p.then === 'function') {
-        p.then(syncState).catch(syncState)
-      } else {
-        syncState()
-      }
-      syncState()
-    }
-
-    const startPlayback = () => {
-      if (disposed || pausedByUserRef.current) return
-      audio.muted = false
-      const p = audio.play()
-      if (p && typeof p.then === 'function') {
-        p.then(() => {
-          if (disposed) return
-          syncState()
-          if (!pausedByUserRef.current && !audio.paused && !audio.muted) {
-            removeUnlockListeners()
-          } else if (!pausedByUserRef.current && audio.paused) {
-            startMutedPlayback()
-          }
-        }).catch(() => {
-          if (disposed) return
-          syncState()
-          if (!unlocking) startMutedPlayback()
-        })
-      } else {
-        syncState()
-      }
-      syncState()
-    }
-
-    function onFirstInteraction(e) {
-      if (disposed || pausedByUserRef.current || unlocking) return
-      if (e.type === 'keydown' && IGNORED_KEYS.has(e.key)) return
-      if (e.target instanceof Element && rootRef.current?.contains(e.target)) return
-
-      unlocking = true
-      audio.muted = false
-      const finish = () => {
-        unlocking = false
-        if (disposed) return
-        syncState()
-        if (!audio.paused && !audio.muted) removeUnlockListeners()
-      }
-      if (audio.paused) {
-        const p = audio.play()
-        if (p && typeof p.then === 'function') {
-          p.then(finish).catch(finish)
-        } else {
-          finish()
-        }
-      } else {
-        finish()
-      }
-    }
-
-    const onCanPlay = () => {
-      if (!pausedByUserRef.current && audio.paused && navigator.userActivation?.hasBeenActive) {
-        startPlayback()
-      }
-    }
-
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible' && !pausedByUserRef.current && audio.paused && navigator.userActivation?.hasBeenActive) {
-        startPlayback()
-      }
-    }
+    const syncState = () => setPlaying(!audio.paused)
 
     audio.addEventListener('play', syncState)
     audio.addEventListener('playing', syncState)
     audio.addEventListener('pause', syncState)
     audio.addEventListener('ended', syncState)
-    audio.addEventListener('canplay', onCanPlay)
 
-    for (const [type, passive] of UNLOCK_EVENTS) {
-      window.addEventListener(type, onFirstInteraction, { capture: true, passive })
-    }
-    document.addEventListener('visibilitychange', onVisibility)
-
-    startPlayback()
+    if (autoStart) startMusic()
 
     return () => {
-      disposed = true
       removeUnlockListeners()
-      document.removeEventListener('visibilitychange', onVisibility)
       audio.removeEventListener('play', syncState)
       audio.removeEventListener('playing', syncState)
       audio.removeEventListener('pause', syncState)
       audio.removeEventListener('ended', syncState)
-      audio.removeEventListener('canplay', onCanPlay)
       audio.pause()
     }
   }, [])
@@ -146,28 +102,24 @@ export default function CassettePlayer() {
     if (!audio) return
     if (!audio.paused) {
       pausedByUserRef.current = true
+      removeUnlockListeners()
       audio.pause()
       setPlaying(false)
       return
     }
-    pausedByUserRef.current = false
-    audio.muted = false
-    setPlaying(true)
-    const p = audio.play()
-    if (p && typeof p.then === 'function') {
-      p.then(() => {
-        if (!pausedByUserRef.current) setPlaying(!audio.paused)
-      }).catch(() => {
-        setPlaying(false)
-      })
-    }
+    startMusic()
   }
+
+  useImperativeHandle(ref, () => ({
+    startMusic,
+    toggleMusic,
+  }))
 
   const label = playing ? 'Pause music' : 'Play music'
 
   return (
-    <div ref={rootRef} className={`cassette-player ${playing ? 'is-playing' : 'is-paused'}`}>
-      <audio ref={audioRef} src={MUSIC_SRC} autoPlay loop preload="auto" style={{ display: 'none' }} />
+    <div ref={rootRef} className={`cassette-player ${playing ? 'is-playing' : 'is-paused'}${uiVisible ? '' : ' is-concealed'}`}>
+      <audio ref={audioRef} src={MUSIC_SRC} autoPlay={autoStart} loop preload="auto" style={{ display: 'none' }} />
       <button
         type="button"
         className="cassette-player__button"
@@ -175,6 +127,7 @@ export default function CassettePlayer() {
         aria-label={label}
         aria-pressed={playing}
         data-playing={playing}
+        tabIndex={uiVisible ? 0 : -1}
       >
         <span className="cassette-player__body" aria-hidden="true">
           <svg viewBox="0 0 100 100" width="100%" height="100%" focusable="false">
@@ -245,4 +198,6 @@ export default function CassettePlayer() {
       </button>
     </div>
   )
-}
+})
+
+export default CassettePlayer

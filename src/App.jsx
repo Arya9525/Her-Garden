@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import * as THREE from 'three'
 import World from './World'
@@ -9,6 +9,7 @@ import { ReelOverlay } from './night/Reel'
 import { CINEMATIC, QUALITY } from './story/modes'
 import BirthdayPortrait from './components/BirthdayPortrait'
 import CassettePlayer from './components/CassettePlayer'
+import WelcomeScreen from './components/WelcomeScreen'
 import { PORTRAIT_REVEAL } from './story/timeline'
 
 // ?q=low | medium | high (default adapts to device). Lower it on laptops with integrated graphics.
@@ -16,6 +17,13 @@ export default function App() {
   const quality = QUALITY
   const maxDpr = quality === 'low' ? 1.25 : quality === 'medium' ? 1.5 : 1.75
   const [showBirthday, setShowBirthday] = useState(false)
+  const [entered, setEntered] = useState(REEL)
+  const [welcomeMounted, setWelcomeMounted] = useState(!REEL)
+  const [leaving, setLeaving] = useState(false)
+  const playerRef = useRef(null)
+  const welcomeTimerRef = useRef(null)
+
+  useEffect(() => () => clearTimeout(welcomeTimerRef.current), [])
   useEffect(() => { const i = new Image(); i.src = '/assets/portrait.jpeg' }, [])
   useEffect(() => {
     if (!CINEMATIC) return
@@ -28,11 +36,20 @@ export default function App() {
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [])
+
+  const handleBegin = () => {
+    if (entered || leaving) return
+    playerRef.current?.startMusic()
+    setLeaving(true)
+    setEntered(true)
+    welcomeTimerRef.current = setTimeout(() => setWelcomeMounted(false), 2100)
+  }
+
   return (
     <>
       <div style={CODE ? { position: 'fixed', left: 0, top: 0, width: '100%', height: SCENE_H } : { position: 'fixed', inset: 0 }}>
       <Canvas
-        frameloop={REEL ? 'never' : 'always'}
+        frameloop={!REEL && entered ? 'always' : 'never'}
         shadows
         dpr={[1, maxDpr]}
         gl={{ preserveDrawingBuffer: REEL, antialias: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
@@ -65,7 +82,8 @@ export default function App() {
       {REEL || CINEMATIC ? <ReelOverlay /> : <Overlay />}
       {CINEMATIC && !showBirthday && <div id="bd-heading"><div className="bd-main">HAPPY BIRTHDAY</div><div className="bd-rule" /></div>}
       {CINEMATIC && showBirthday && <BirthdayPortrait imageUrl="/assets/portrait.jpeg" />}
-      <CassettePlayer />
+      <CassettePlayer ref={playerRef} autoStart={REEL} uiVisible={entered} />
+      {welcomeMounted && <WelcomeScreen leaving={leaving} onBegin={handleBegin} />}
     </>
   )
 }
